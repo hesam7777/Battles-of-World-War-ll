@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Battles of World War II</title>
+    <style>
+        :root {
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            --primary-text: #e0e0e0;
+            --secondary-text: #b0b0b0;
+            --accent-color: #00d4ff;
+            --accent-glow: 0 0 15px rgba(0, 212, 255, 0.6);
+            --transition: all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+            --radius: 16px;
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        html, body {
+            height: 100%;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: radial-gradient(circle at top, #0a0a0a, #000000);
+            color: var(--primary-text);
+            line-height: 1.7;
+            overflow-x: hidden;
+        }
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(circle at 20% 30%, rgba(0, 212, 255, 0.15) 0%, transparent 40%),
+                radial-gradient(circle at 80% 70%, rgba(0, 180, 255, 0.1) 0%, transparent 40%),
+                radial-gradient(circle at 40% 40%, rgba(100, 0, 255, 0.08) 0%, transparent 40%);
+            pointer-events: none;
+            z-index: -2;
+            animation: gradientShift 15s ease infinite;
+        }
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        /* Particle canvas */
+        #particles-js {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: -1;
+        }
+        header {
+            position: relative;
+            z-index: 10;
+            backdrop-filter: blur(20px);
+            background: var(--glass-bg);
+            border-bottom: 1px solid var(--glass-border);
+            padding: 1.5rem;
+            text-align: center;
+        }
+        nav {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            margin-top: 1rem;
+        }
+        nav a {
+            color: var(--secondary-text);
+            text-decoration: none;
+            font-weight: 500;
+            padding: 0.5rem 1rem;
+            border-radius: var(--radius);
+            transition: var(--transition);
+            backdrop-filter: blur(10px);
+            background: rgba(0,0,0,0.2);
+            border: 1px solid transparent;
+        }
+        nav a:hover, nav a.active {
+            color: white;
+            background: var(--accent-color);
+            box-shadow: var(--accent-glow);
+            border-color: rgba(255,255,255,0.2);
+        }
+        .hero {
+            text-align: center;
+            padding: 6rem 2rem 4rem;
+            position: relative;
+            z-index: 10;
+        }
+        .hero h1 {
+            font-size: clamp(2.5rem, 8vw, 4.5rem);
+            margin-bottom: 1rem;
+            background: linear-gradient(to right, #00d4ff, #8a2be2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 20px rgba(0,212,255,0.5);
+        }
+        .hero p {
+            font-size: 1.2rem;
+            max-width: 800px;
+            margin: 0 auto 2rem;
+            color: var(--secondary-text);
+            line-height: 1.6;
+        }
+        .hero .cta-btn {
+            display: inline-block;
+            padding: 1rem 2rem;
+            background: var(--accent-color);
+            color: #000;
+            border-radius: 50px;
+            text-decoration: none;
+            font-weight: 600;
+            box-shadow: var(--accent-glow);
+            transition: var(--transition);
+            border: none;
+            cursor: pointer;
+        }
+        .hero .cta-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 0 25px rgba(0,212,255,0.8);
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+        .section-title {
+            text-align: center;
+            margin: 3rem 0 2rem;
+            font-size: 2.2rem;
+            position: relative;
+            color: var(--primary-text);
+        }
+        .section-title::after {
+            content: '';
+            display: block;
+            width: 80px;
+            height: 4px;
+            background: linear-gradient(to right, transparent, var(--accent-color), transparent);
+            margin: 0.8rem auto 0;
+            border-radius: 2px;
+        }
+        .battles-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2rem;
+            margin-bottom: 4rem;
+        }
+        .battle-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius);
+            overflow: hidden;
+            box-shadow: var(--glass-shadow);
+            transition: var(--transition);
+            position: relative;
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        .battle-card.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .battle-card:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 0 12px 48px rgba(0,0,0,0.5);
+            border-color: rgba(255,255,255,0.2);
+        }
+        .card-image {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            display: block;
+        }
+        .card-body {
+            padding: 1.8rem;
+        }
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1rem;
+        }
+        .card-header h2 {
+            font-size: 1.5rem;
+            margin: 0;
+            color: var(--primary-text);
+        }
+        .card-header .date {
+            font-size: 0.9rem;
+            color: var(--secondary-text);
+            background: rgba(0,0,0,0.3);
+            padding: 0.3rem 0.8rem;
+            border-radius: 20px;
+            backdrop-filter: blur(5px);
+        }
+        .fact-list {
+            list-style: none;
+            margin: 1.2rem 0;
+        }
+        .fact-list li {
+            margin-bottom: 0.9rem;
+            display: flex;
+            align-items: flex-start;
+            gap: 0.8rem;
+        }
+        .fact-list li::before {
+            content: "▸";
+            color: var(--accent-color);
+            flex-shrink: 0;
+            margin-top: 0.1rem;
+        }
+        .fact-list li strong {
+            color: var(--primary-text);
+            min-width: 120px;
+        }
+        .sources {
+            margin-top: 1.5rem;
+            padding-top: 1rem;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            font-size: 0.9rem;
+            color: var(--secondary-text);
+        }
+        .sources a {
+            color: var(--accent-color);
+            text-decoration: none;
+            border-bottom: 1px dotted var(--accent-color);
+        }
+        .sources a:hover {
+            border-bottom-style: solid;
+        }
+        .cause-consequence {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius);
+            padding: 2.5rem;
+            box-shadow: var(--glass-shadow);
+            margin-bottom: 3rem;
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        .cause-consequence.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .cause-consequence h2 {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            margin-bottom: 1.5rem;
+            color: var(--primary-text);
+            font-size: 1.8rem;
+        }
+        .cause-consequence h2::before {
+            content: "";
+            font-size: 1.4rem;
+        }
+        .cause-consequence .section {
+            margin-bottom: 1.8rem;
+        }
+        .cause-consequence h3 {
+            color: var(--accent-color);
+            margin-bottom: 0.8rem;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .cause-consequence h3::before {
+            content: "";
+        }
+        .cause-consequence p {
+            margin-bottom: 0.8rem;
+            line-height: 1.6;
+        }
+        footer {
+            text-align: center;
+            padding: 3rem 1.5rem;
+            color: var(--secondary-text);
+            font-size: 0.9rem;
+            border-top: 1px solid var(--glass-border);
+            margin-top: 4rem;
+            backdrop-filter: blur(10px);
+            background: rgba(0,0,0,0.2);
+        }
+        @media (max-width: 768px) {
+            nav {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+            .hero {
+                padding: 5rem 1.5rem 3rem;
+            }
+            .hero h1 {
+                font-size: 2.2rem;
+            }
+            .battles-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        @media (max-width: 480px) {
+            .container {
+                padding: 1rem;
+            }
+            .card-body {
+                padding: 1.2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="particles-js"></canvas>
+    <header>
+        <nav>
+            <a href="#hero" class="active">Home</a>
+            <a href="#battles">Battles</a>
+            <a href="#cause-consequence">Cause & Effect</a>
+        </nav>
+    </header>
+
+    <section class="hero" id="hero">
+        <h1>Battles of World War II</h1>
+        <!-- <a href="#battles" class="cta-btn">Explore Battles</a> -->
+    </section>
+
+    <div class="container">
+        <section class="battles" id="battles">
+            <h2 class="section-title">Key Battles</h2>
+            <div class="battles-grid">
+                <!-- Battle of the Atlantic -->
+                <article class="battle-card">
+                    <img src="https://veterans.gc.ca/sites/default/files/2023-11/pa-107907.jpg" alt="Battle of the Atlantic" class="card-image">
+                    <div class="card-body">
+                        <div class="card-header">
+                            <h2>Battle of the Atlantic</h2>
+                            <div class="date">September 3, 1939 – May 1945</div>
+                        </div>
+                        <p><strong>Who was involved:</strong> Allied powers: United Kingdom, Canada, United States, Brazil, Norway. Axis powers: Germany, and Italy.</p>
+                        <p><strong>Where it took place:</strong> Atlantic Ocean.</p>
+                        <p><strong>When did it happen:</strong> September 3, 1939 – May 1945.</p>
+                        <p><strong>What happened and what was the outcome:</strong> The Battle of the Atlantic, from 1939 to 1945, was one of the most notable battles of WWII and the longest continuous battle. Over 70,000 Allied seamen, merchant mariners and airmen lost their lives, including approximately 4,400 from Canada and Newfoundland.</p>
+                        <p><strong>How were Canadians involved:</strong> Canada played a key role in the Allied struggle for control of the North Atlantic.</p>
+                        <p><strong>Significance of this event:</strong> The Battle of the Atlantic was a critical part of the Allied victory in WWII. Canada entered the war with a small navy but contributed significantly to keeping supply lines open.</p>
+                        <div class="sources">
+                            <strong>Sources:</strong>
+                            <a href="https://thecanadianencyclopedia.ca/en/article/battle-of-the-atlantic" target="_blank">The Canadian Encyclopedia</a>,
+                            <a href="https://www.britannica.com/event/Battle-of-the-Atlantic" target="_blank">Britannica</a>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- Battle of Britain -->
+                <article class="battle-card">
+                    <img src="https://avi-8.com/cdn/shop/articles/nintchdbpict000352144031-1687154352388.webp?v=1690269080" alt="Battle of Britain" class="card-image">
+                    <div class="card-body">
+                        <div class="card-header">
+                            <h2>Battle of Britain</h2>
+                            <div class="date">July – September 1940</div>
+                        </div>
+                        <p><strong>Who was involved:</strong> German Luftwaffe and the British Royal Air Force (RAF).</p>
+                        <p><strong>Where it took place:</strong> Primarily over southern England and the English Channel.</p>
+                        <p><strong>When did it happen:</strong> July – September 1940.</p>
+                        <p><strong>What happened and what was the outcome:</strong> Germany launched sustained bombing raids on British airfields, cities, and industrial targets. The RAF successfully defended British airspace. Germany failed to destroy the RAF or gain air superiority, forcing Hitler to postpone and eventually cancel invasion plans.</p>
+                        <p><strong>How were Canadians involved:</strong> Canadians served as pilots in the RAF, with several fighter pilots actively participating in defending Britain.</p>
+                        <p><strong>Significance of this event:</strong> The Battle of Britain was the first major military campaign fought entirely by air forces and marked Germany's first major defeat in WWII.</p>
+                        <div class="sources">
+                            <strong>Sources:</strong>
+                            <a href="https://www.britannica.com/event/Battle-of-Britain-European-history-1940" target="_blank">Britannica</a>,
+                            <a href="https://thecanadianencyclopedia.ca/en/article/battle-britain" target="_blank">The Canadian Encyclopedia</a>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- Battle of Hong Kong -->
+                <article class="battle-card">
+                    <img src="https://www.ccmms.ca/wp-content/uploads/Invasion-Japanese-450x302.jpg" alt="Battle of Hong Kong" class="card-image">
+                    <div class="card-body">
+                        <div class="card-header">
+                            <h2>Battle of Hong Kong</h2>
+                            <div class="date">December 1941 (Canadians arrived November 16, 1941; battle ended December 25, 1941)</div>
+                        </div>
+                        <p><strong>Who was involved:</strong> British garrison of Hong Kong, Canadian troops (Royal Rifles of Canada and Winnipeg Grenadiers), and the Japanese army.</p>
+                        <p><strong>Where it took place:</strong> Hong Kong, including the New Territories and Hong Kong Island.</p>
+                        <p><strong>When did it happen:</strong> December 1941 (Canadians arrived November 16, 1941; battle ended December 25, 1941).</p>
+                        <p><strong>What happened and what was the outcome:</strong> The Japanese attacked the New Territories and later crossed to Hong Kong Island. After heavy fighting, the British government in Hong Kong surrendered on Christmas Day. Japan captured Hong Kong. Of the 1,975 Canadians who served there, 557 were killed or died in prison camps.</p>
+                        <p><strong>How were Canadians involved:</strong> Canada sent the Royal Rifles of Canada and the Winnipeg Grenadiers to help defend Hong Kong. They arrived shortly before the Japanese attack and fought alongside British forces.</p>
+                        <p><strong>Significance of this event:</strong> The Battle of Hong Kong was one of Canada’s first major battles in WWII. Canadian soldiers fought bravely but were greatly outnumbered. The battle ended in defeat, with many Canadians killed or imprisoned, leading to questions about Canada’s decision to send troops and becoming an important part of Canadian military history.</p>
+                        <div class="sources">
+                            <strong>Sources:</strong>
+                            <a href="#" target="_blank">The Canadian Encyclopedia – “Hong Kong, Battle of” by Brereton Greenhous</a>,
+                            <a href="#" target="_blank">Historical Foundation of Canada, The Canadian Encyclopedia article on the Battle of Hong Kong</a>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- Bombing of Pearl Harbor -->
+                <article class="battle-card">
+                    <img src="https://www.iwm.org.uk/sites/default/files/2018-06/1_286.jpg" alt="Bombing of Pearl Harbor" class="card-image">
+                    <div class="card-body">
+                        <div class="card-header">
+                            <h2>Bombing of Pearl Harbor</h2>
+                            <div class="date">December 7, 1941</div>
+                        </div>
+                        <p><strong>Who was involved:</strong> Japanese military attacked the United States Navy and Air Force.</p>
+                        <p><strong>Where it took place:</strong> Pearl Harbor, a U.S. naval base in Hawaii.</p>
+                        <p><strong>When did it happen:</strong> December 7, 1941.</p>
+                        <p><strong>What happened and what was the outcome:</strong> Japan carried out a surprise attack using airplanes launched from aircraft carriers. The attack damaged many American battleships and aircraft and killed over 2,400 people. In response, the United States declared war on Japan and entered WWII.</p>
+                        <p><strong>How were Canadians involved:</strong> Canada was not directly attacked but declared war on Japan soon after. Canadian troops later took part in fighting against Japan in the Pacific region.</p>
+                        <p><strong>Significance of this event:</strong> The bombing of Pearl Harbor changed the course of WWII. Before the attack, the United States was not directly involved. After Pearl Harbor, the U.S. joined the Allies, bringing significant military strength and resources that helped the Allies gain an advantage and eventually defeat Japan and the Axis powers.</p>
+                        <div class="sources">
+                            <strong>Sources:</strong>
+                            <a href="https://www.history.com/articles/pearl-harbor?utm_" target="_blank">History.com</a>,
+                            <a href="https://www.britannica.com/event/Pearl-Harbor-attack?utm_" target="_blank">Britannica</a>
+                        </div>
+                    </div>
+                </article>
+            </div>
+        </section>
+
+        <section class="cause-consequence" id="cause-consequence">
+            <h2>Cause and Consequence: Battle of Britain</h2>
+            <div class="section causes">
+                <h3>Causes</h3>
+                <p>The Battle of Britain was primarily driven by Germany’s desire to gain air superiority over Britain. The event followed the rapid victory in Europe, particularly after the fall of France in 1940.</p>
+            </div>
+            <div class="section consequences">
+                <h3>Consequences</h3>
+                <div>
+                    <h4>Short term</h4>
+                    <p>1. Military Strategy Shift: The failure of the Luftwaffe to achieve air superiority forced Germany to abandon invasion plans, leading to a shift in their military strategy. The victory allowed Britain to remain a base for Allied operations and a stronghold against Axis Powers.</p>
+                    <p>2. Casualties and Losses: The battle resulted in heavy losses for both sides, with the Luftwaffe losing around 2,600 casualties while British casualties totaled 1,500, including over 500 pilots.</p>
+                </div>
+                <div>
+                    <h4>Long term</h4>
+                    <p>1. Cultural and National Identity: The battle became the core symbol of British resilience and determination, shaping Canadian history and national identity.</p>
+                    <p>2. Technological Advancements: The battle prompted advancements in fighter jet technology, radar, fighting tactics, and command coordination, giving the RAF better innovation to fight Axis powers.</p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <footer>
+        <p>&copy; 2026 Battles of World War II Blog. All rights reserved.</p>
+    </footer>
+
+    <script>
+        // Particle background (simple)
+        function initParticles() {
+            const canvas = document.getElementById('particles-js');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const particles = [];
+            const particleCount = 80;
+            const maxSize = 3;
+            const minSize = 0.5;
+            const speed = 0.5;
+
+            for (let i = 0; i < particleCount; i++) {
+                particles.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    radius: Math.random() * (maxSize - minSize) + minSize,
+                    color: `rgba(0,212,255,${Math.random() * 0.6 + 0.1})`,
+                    dx: (Math.random() - 0.5) * speed,
+                    dy: (Math.random() - 0.5) * speed
+                });
+            }
+
+            function drawParticles() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                for (const p of particles) {
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                    ctx.fillStyle = p.color;
+                    ctx.fill();
+                    // update position
+                    p.x += p.dx;
+                    p.y += p.dy;
+                    // bounce off edges
+                    if (p.x < 0 || p.x > canvas.width) p.dx *= -1;
+                    if (p.y < 0 || p.y > canvas.height) p.dy *= -1;
+                }
+                requestAnimationFrame(drawParticles);
+            }
+
+            drawParticles();
+
+            window.addEventListener('resize', () => {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            });
+        }
+
+        // Scroll reveal
+        function initScrollReveal() {
+            const observerOptions = {
+                threshold: 0.1,
+                rootMargin: '0px 0px -50px 0px'
+            };
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('visible');
+                    }
+                });
+            }, observerOptions);
+
+            document.querySelectorAll('.battle-card, .cause-consequence').forEach(el => {
+                observer.observe(el);
+            });
+        }
+
+        // Active nav link on scroll
+        function initNavHighlight() {
+            const sections = document.querySelectorAll('section[id]');
+            const navLinks = document.querySelectorAll('nav a');
+
+            window.addEventListener('scroll', () => {
+                let current = '';
+                const scrollY = window.pageYOffset;
+
+                sections.forEach(section => {
+                    const sectionTop = section.offsetTop - 100;
+                    const sectionHeight = section.offsetHeight;
+                    if (scrollY >= sectionTop && scrollY < sectionTop + sectionHeight) {
+                        current = section.getAttribute('id');
+                    }
+                });
+
+                navLinks.forEach(link => {
+                    link.classList.remove('active');
+                    if (link.getAttribute('href') === `#${current}`) {
+                        link.classList.add('active');
+                    }
+                });
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initParticles();
+            initScrollReveal();
+            initNavHighlight();
+        });
+    </script>
+</body>
+</html>
